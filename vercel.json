@@ -1,0 +1,16 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/friday",
+      "schedule": "0 0 * * 5"
+    },
+    {
+      "path": "/api/cron/wednesday",
+      "schedule": "0 9 * * 3"
+    },
+    {
+      "path": "/api/cron/monday",
+      "schedule": "0 9 * * 1"
+    }
+  ]
+}
