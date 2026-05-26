@@ -9,11 +9,14 @@ export default async function LoginPage() {
   if (user) {
     const { data: profile } = await supabase
       .from('users')
-      .select('role')
+      .select('role, is_super_admin')
       .eq('id', user.id)
       .single()
 
-    redirect(profile?.role === 'vc' ? '/admin' : '/feed')
+    const dest = profile?.is_super_admin ? '/admin'
+      : profile?.role === 'vc' ? '/feed'
+      : '/feed'
+    redirect(dest)
   }
 
   return (

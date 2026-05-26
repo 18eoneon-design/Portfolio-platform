@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: '권한이 없습니다.' }, { status: 403 })
   }
 
-  const { userId, name, companyName, itemName, businessField, itemDescription } = await request.json()
+  const { userId, name, companyName, itemName, businessField, itemDescription, reviewerId, phone, position } = await request.json()
 
   if (!userId) {
     return NextResponse.json({ error: 'userId는 필수입니다.' }, { status: 400 })
@@ -35,6 +35,9 @@ export async function POST(request: Request) {
       item_name: itemName?.trim() || null,
       business_field: businessField?.trim() || null,
       item_description: itemDescription?.trim() || null,
+      ...(reviewerId !== undefined ? { reviewer_id: reviewerId || null } : {}),
+      ...(phone !== undefined ? { phone: phone?.trim() || null } : {}),
+      ...(position !== undefined ? { position: position?.trim() || null } : {}),
     })
     .eq('id', userId)
 

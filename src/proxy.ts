@@ -38,8 +38,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl)
   }
 
-  // /admin/* 접근 시 role 확인
-  if (pathname.startsWith('/admin')) {
+  // /admin/* 또는 /manage/* 접근 시 role 확인
+  if (pathname.startsWith('/admin') || pathname.startsWith('/manage')) {
     const { data: profile } = await supabase
       .from('users')
       .select('role')
@@ -60,6 +60,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // 정적 파일, 인증 불필요 경로 제외
-    '/((?!_next/static|_next/image|favicon.ico|login|invite|admin-setup|api/admin/setup|api/cron).*)',
+    '/((?!_next/static|_next/image|favicon.ico|login|signup|invite|admin-setup|api/admin/setup|api/auth|api/cron).*)',
   ],
 }

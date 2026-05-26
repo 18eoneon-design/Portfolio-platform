@@ -4,25 +4,33 @@ import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { Database } from '@/lib/types/database.types'
 import { Button } from '@/components/ui/Button'
+import { PortfolioInfoManager } from '@/components/admin/PortfolioInfoManager'
 
 type User = Database['public']['Tables']['users']['Row']
+
+interface ReviewerColor {
+  border: string
+  dot: string
+  tab: string
+}
 
 interface MemberTableProps {
   members: User[]
   isSuperAdmin?: boolean
-  roles?: string[]
+  isVc?: boolean
+  vcMembers?: User[]
+  reviewerColorMap?: Map<string, ReviewerColor>
   selectedMemberId?: string | null
   onSelectMember?: (id: string) => void
-  onOpenRoleManager?: () => void
 }
 
-export function MemberTable({ members, isSuperAdmin, roles, selectedMemberId, onSelectMember, onOpenRoleManager }: MemberTableProps) {
+export function MemberTable({ members, isSuperAdmin, isVc, vcMembers, reviewerColorMap, selectedMemberId, onSelectMember }: MemberTableProps) {
   const router = useRouter()
   const [deactivating, setDeactivating] = useState<string | null>(null)
   const [changingPassword, setChangingPassword] = useState<string | null>(null)
   const [newPassword, setNewPassword] = useState('')
   const [changingPwLoading, setChangingPwLoading] = useState(false)
-  const [changingRoleFor, setChangingRoleFor] = useState<string | null>(null)
+  const [changingReviewerFor, setChangingReviewerFor] = useState<string | null>(null)
 
   async function handleDeactivate(userId: string) {
     if (!confirm('이 계정을 비활성화하시겠습니까?')) return
@@ -73,23 +81,19 @@ export function MemberTable({ members, isSuperAdmin, roles, selectedMemberId, on
     alert('비밀번호가 변경되었습니다.')
   }
 
-  async function handleChangeRole(userId: string, role: string) {
-    setChangingRoleFor(userId)
-
-    const res = await fetch('/api/admin/change-role', {
+  async function handleChangeReviewer(userId: string, reviewerId: string) {
+    setChangingReviewerFor(userId)
+    const res = await fetch('/api/admin/update-member', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId, role }),
+      body: JSON.stringify({ userId, reviewerId: reviewerId || null }),
     })
-
-    setChangingRoleFor(null)
-
+    setChangingReviewerFor(null)
     if (!res.ok) {
       const data = await res.json()
-      alert(data.error || '역할 변경에 실패했습니다.')
+      alert(data.error || '담당 심사역 변경에 실패했습니다.')
       return
     }
-
     router.refresh()
   }
 
@@ -99,9 +103,11 @@ export function MemberTable({ members, isSuperAdmin, roles, selectedMemberId, on
   }
 
   const roleLabel: Record<string, string> = {
-    vc: 'VC',
-    portfolio: '포폴사',
+    vc: '심사역',
+    portfolio: '포트폴리오사',
   }
+
+  const canManageReviewer = isSuperAdmin || isVc
 
   return (
     <div className="overflow-x-auto rounded-lg border border-gray-200">
@@ -111,19 +117,10 @@ export function MemberTable({ members, isSuperAdmin, roles, selectedMemberId, on
             <th className="px-4 py-3 font-medium">이름</th>
             <th className="px-4 py-3 font-medium">회사</th>
             <th className="px-4 py-3 font-medium">이메일</th>
-            <th className="px-4 py-3 font-medium">
-              <div className="flex items-center gap-2">
-                역할
-                {isSuperAdmin && onOpenRoleManager && (
-                  <button
-                    onClick={onOpenRoleManager}
-                    className="text-xs text-blue-600 hover:text-blue-800 font-normal"
-                  >
-                    관리
-                  </button>
-                )}
-              </div>
-            </th>
+            <th className="px-4 py-3 font-medium">역할</th>
+            <th className="px-4 py-3 font-medium">아이템명</th>
+            <th className="px-4 py-3 font-medium">사업분야</th>
+            <th className="px-4 py-3 font-medium">담당 심사역</th>
             <th className="px-4 py-3 font-medium">등록일</th>
             <th className="px-4 py-3 font-medium"></th>
           </tr>
@@ -131,17 +128,20 @@ export function MemberTable({ members, isSuperAdmin, roles, selectedMemberId, on
         <tbody className="divide-y divide-gray-100">
           {members.length === 0 && (
             <tr>
-              <td colSpan={6} className="px-4 py-8 text-center text-gray-400">
+              <td colSpan={9} className="px-4 py-8 text-center text-gray-400">
                 등록된 회원이 없습니다.
               </td>
             </tr>
           )}
           {members.map((member) => {
             const isSelected = selectedMemberId === member.id
+            const reviewerColor = member.reviewer_id ? reviewerColorMap?.get(member.reviewer_id) : undefined
+            const rowBorder = reviewerColor ? reviewerColor.border : ''
+
             return (
               <React.Fragment key={member.id}>
                 <tr
-                  className={`cursor-pointer transition-colors ${isSelected ? 'bg-blue-50' : 'hover:bg-gray-50'}`}
+                  className={`cursor-pointer transition-colors border-l-4 ${rowBorder || 'border-l-transparent'} ${isSelected ? 'bg-blue-50' : 'hover:bg-gray-50'}`}
                   onClick={() => onSelectMember?.(member.id)}
                 >
                   <td className="px-4 py-3 font-medium text-gray-900">
@@ -154,31 +154,43 @@ export function MemberTable({ members, isSuperAdmin, roles, selectedMemberId, on
                     {member.company_name || '-'}
                   </td>
                   <td className="px-4 py-3 text-gray-600">{member.email}</td>
+                  <td className="px-4 py-3">
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                      member.is_super_admin
+                        ? 'bg-purple-100 text-purple-700'
+                        : member.role === 'vc'
+                        ? 'bg-blue-100 text-blue-700'
+                        : 'bg-gray-100 text-gray-700'
+                    }`}>
+                      {member.is_super_admin ? '슈퍼어드민' : (roleLabel[member.role] ?? member.role)}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-gray-600 max-w-[140px]">
+                    <span className="line-clamp-1">{member.item_name || '-'}</span>
+                  </td>
+                  <td className="px-4 py-3 text-gray-600 max-w-[120px]">
+                    <span className="line-clamp-1">{member.business_field || '-'}</span>
+                  </td>
                   <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                    {isSuperAdmin && roles && roles.length > 0 ? (
+                    {member.role !== 'vc' && canManageReviewer && vcMembers && vcMembers.length > 0 ? (
                       <select
-                        value={member.role}
-                        onChange={(e) => handleChangeRole(member.id, e.target.value)}
-                        disabled={changingRoleFor === member.id}
+                        value={member.reviewer_id ?? ''}
+                        onChange={(e) => handleChangeReviewer(member.id, e.target.value)}
+                        disabled={changingReviewerFor === member.id}
                         className="px-2 py-1 border border-gray-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
                       >
-                        {roles.map((r) => (
-                          <option key={r} value={r}>
-                            {roleLabel[r] ?? r}
+                        <option value="">미배정</option>
+                        {vcMembers.map((vc) => (
+                          <option key={vc.id} value={vc.id}>
+                            {vc.name || vc.email}
                           </option>
                         ))}
                       </select>
                     ) : (
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
-                        member.role === 'vc'
-                          ? 'bg-blue-100 text-blue-700'
-                          : 'bg-gray-100 text-gray-700'
-                      }`}>
-                        {roleLabel[member.role] ?? member.role}
-                      </span>
+                      <span className="text-gray-400 text-xs">-</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-gray-500">
+                  <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
                     {new Date(member.created_at).toLocaleDateString('ko-KR')}
                   </td>
                   <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
@@ -189,7 +201,7 @@ export function MemberTable({ members, isSuperAdmin, roles, selectedMemberId, on
                             setChangingPassword(changingPassword === member.id ? null : member.id)
                             setNewPassword('')
                           }}
-                          className="text-xs text-blue-600 hover:text-blue-800 transition-colors"
+                          className="text-xs text-blue-600 hover:text-blue-800 transition-colors whitespace-nowrap"
                         >
                           비밀번호 변경
                         </button>
@@ -207,7 +219,7 @@ export function MemberTable({ members, isSuperAdmin, roles, selectedMemberId, on
                 </tr>
                 {changingPassword === member.id && (
                   <tr className="bg-blue-50">
-                    <td colSpan={6} className="px-4 py-3">
+                    <td colSpan={9} className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-gray-600 shrink-0">새 비밀번호</span>
                         <input
@@ -236,6 +248,13 @@ export function MemberTable({ members, isSuperAdmin, roles, selectedMemberId, on
                           취소
                         </button>
                       </div>
+                    </td>
+                  </tr>
+                )}
+                {isSelected && member.role !== 'vc' && (
+                  <tr>
+                    <td colSpan={9} className="px-4 py-4 bg-blue-50/40 border-b border-blue-100">
+                      <PortfolioInfoManager member={member} />
                     </td>
                   </tr>
                 )}

@@ -25,11 +25,13 @@ export type Database = {
           company_name: string | null
           name: string | null
           phone: string | null
+          position: string | null
           email_notify: boolean
           item_name: string | null
           business_field: string | null
           item_description: string | null
           is_super_admin: boolean
+          reviewer_id: string | null
           created_at: string
         }
         Insert: {
@@ -39,11 +41,13 @@ export type Database = {
           company_name?: string | null
           name?: string | null
           phone?: string | null
+          position?: string | null
           email_notify?: boolean
           item_name?: string | null
           business_field?: string | null
           item_description?: string | null
           is_super_admin?: boolean
+          reviewer_id?: string | null
           created_at?: string
         }
         Update: {
@@ -53,14 +57,72 @@ export type Database = {
           company_name?: string | null
           name?: string | null
           phone?: string | null
+          position?: string | null
           email_notify?: boolean
           item_name?: string | null
           business_field?: string | null
           item_description?: string | null
           is_super_admin?: boolean
+          reviewer_id?: string | null
           created_at?: string
         }
         Relationships: []
+      }
+      signup_requests: {
+        Row: {
+          id: string
+          name: string
+          email: string
+          requested_role: string
+          reviewer_id: string | null
+          company_name: string | null
+          item_name: string | null
+          business_field: string | null
+          item_description: string | null
+          message: string | null
+          password: string | null
+          status: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          email: string
+          requested_role?: string
+          reviewer_id?: string | null
+          company_name?: string | null
+          item_name?: string | null
+          business_field?: string | null
+          item_description?: string | null
+          message?: string | null
+          password?: string | null
+          status?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          email?: string
+          requested_role?: string
+          reviewer_id?: string | null
+          company_name?: string | null
+          item_name?: string | null
+          business_field?: string | null
+          item_description?: string | null
+          message?: string | null
+          password?: string | null
+          status?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signup_requests_reviewer_id_fkey"
+            columns: ["reviewer_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          }
+        ]
       }
       companies: {
         Row: {
@@ -272,6 +334,64 @@ export type Database = {
         }
         Update: {
           name?: string
+        }
+        Relationships: []
+      }
+      weekly_digests: {
+        Row: {
+          id: string
+          week_label: string
+          content: string
+          status: string
+          created_at: string
+          published_at: string | null
+        }
+        Insert: {
+          id?: string
+          week_label: string
+          content: string
+          status?: string
+          created_at?: string
+          published_at?: string | null
+        }
+        Update: {
+          week_label?: string
+          content?: string
+          status?: string
+          published_at?: string | null
+        }
+        Relationships: []
+      }
+      cron_settings: {
+        Row: {
+          job_name: string
+          label: string
+          description: string | null
+          enabled: boolean
+          day_of_week: number
+          last_run_at: string | null
+          last_run_status: string | null
+          last_run_message: string | null
+        }
+        Insert: {
+          job_name: string
+          label: string
+          description?: string | null
+          enabled?: boolean
+          day_of_week?: number
+          last_run_at?: string | null
+          last_run_status?: string | null
+          last_run_message?: string | null
+        }
+        Update: {
+          job_name?: string
+          label?: string
+          description?: string | null
+          enabled?: boolean
+          day_of_week?: number
+          last_run_at?: string | null
+          last_run_status?: string | null
+          last_run_message?: string | null
         }
         Relationships: []
       }

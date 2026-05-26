@@ -17,7 +17,7 @@ export function GnbNav({ isVc }: GnbNavProps) {
     { href: '/feed', label: '피드' },
     { href: '/chat', label: '채팅' },
     { href: '/profile', label: '프로필' },
-    ...(isVc ? [{ href: '/admin', label: '어드민' }] : []),
+    ...(isVc ? [{ href: '/manage', label: '기업 관리' }] : []),
   ]
 
   const linkClass = (href: string) =>
